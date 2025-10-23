@@ -1,0 +1,1417 @@
+<!doctype html>
+<html lang="mn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Цахим номын дэлгүүр</title>
+  <style>
+    :root{--accent:#06c;--muted:#666;--card:#fff}
+    *{box-sizing:border-box;font-family:Inter,Segoe UI,Arial,sans-serif}
+    body{margin:0;background:#f5f7fb;color:#111}
+    header{display:flex;align-items:center;justify-content:space-between;padding:18px 24px;background:linear-gradient(90deg,#fff 0,#f8fbff);box-shadow:0 1px 0 rgba(0,0,0,0.04)}
+    .brand{display:flex;gap:12px;align-items:center}
+    .logo{width:44px;height:44px;border-radius:8px;background:linear-gradient(135deg,var(--accent),#8be)}
+    h1{margin:0;font-size:18px}
+    .controls{display:flex;gap:12px;align-items:center}
+    input.search{padding:8px 12px;border-radius:8px;border:1px solid #ddd;min-width:220px}
+    button.cart-btn{background:var(--accent);color:#fff;border:0;padding:8px 12px;border-radius:8px;cursor:pointer;display:flex;align-items:center;gap:8px}
+    main{padding:24px;max-width:1100px;margin:0 auto}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+    .card{background:var(--card);padding:12px;border-radius:10px;box-shadow:0 4px 12px rgba(15,23,42,0.06);display:flex;flex-direction:column;gap:10px}
+    .cover{height:200px;border-radius:8px;background:#eee;display:flex;align-items:center;justify-content:center;overflow:hidden}
+    .title{font-weight:600}
+    .author{color:var(--muted);font-size:13px}
+    .meta{display:flex;justify-content:space-between;align-items:center;gap:8px}
+    .price{font-weight:700;color:var(--accent)}
+    .add{background:#0a84ff;color:#fff;border:0;padding:8px 10px;border-radius:8px;cursor:pointer}
+    .footer{margin-top:28px;text-align:center;color:var(--muted);font-size:14px}
+    /* cart modal */
+    .cart-modal{position:fixed;right:20px;bottom:20px;width:360px;max-height:80vh;background:#fff;border-radius:12px;box-shadow:0 18px 50px rgba(2,6,23,0.2);overflow:hidden;display:flex;flex-direction:column;z-index:30}
+    .cart-head{display:flex;justify-content:space-between;align-items:center;padding:14px;border-bottom:1px solid #f0f2f5}
+    .cart-list{padding:12px;overflow:auto}
+    .cart-item{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px dashed #f0f2f5}
+    .cart-item img{width:48px;height:64px;object-fit:cover;border-radius:6px;background:#fafafa}
+    .qty{display:flex;gap:6px;align-items:center}
+    .qty button{padding:4px 8px;border-radius:6px;border:1px solid #ddd;background:#fff;cursor:pointer}
+    .checkout{padding:12px;border-top:1px solid #f0f2f5;display:flex;justify-content:space-between;align-items:center;gap:12px}
+    .pay{background:var(--accent);color:#fff;border:0;padding:10px 12px;border-radius:8px;cursor:pointer}
+    /* admin panel */
+    .admin-panel{position:fixed;right:20px;top:20px;width:360px;background:#fff;border-radius:12px;box-shadow:0 18px 50px rgba(2,6,23,0.14);padding:12px;display:none;flex-direction:column;gap:8px;z-index:40}
+    .admin-panel input{width:100%;padding:8px;border:1px solid #eee;border-radius:8px}
+    .admin-row{display:flex;gap:8px}
+    .admin-row > *{flex:1}
+    .btn-muted{background:#fff;border:1px solid #eee;padding:8px;border-radius:8px;cursor:pointer}
+    /* auth & payment modals */
+    .modal{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:360px;background:#fff;border-radius:12px;box-shadow:0 18px 50px rgba(2,6,23,0.2);padding:12px;z-index:50;display:none;flex-direction:column;gap:10px}
+    .modal input{width:100%;padding:8px;border:1px solid #eee;border-radius:8px}
+    .modal .row{display:flex;gap:8px}
+    .modal .row > *{flex:1}
+    .user-badge{display:flex;gap:8px;align-items:center;background:#fff;border:1px solid #eee;padding:6px 10px;border-radius:999px}
+    .user-name{font-weight:600}
+    /* small */
+    @media (max-width:600px){.cart-modal{right:12px;left:12px;width:auto}.admin-panel{right:12px;left:12px;width:auto}.modal{left:50%;transform:translate(-50%,-50%);width:92%}}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo" aria-hidden></div>
+      <div>
+        <h1>Цахим номын дэлгүүр</h1>
+        <div style="font-size:13px;color:var(--muted)">Монгол ном, электрон хувилбар</div>
+      </div>
+    </div>
+    <div class="controls">
+      <input id="search" class="search" placeholder="Ном хайх..." />
+      <button id="adminBtn" class="btn-muted">Admin</button>
+      <!-- User area will show login/register or user badge -->
+      <div id="userArea"></div>
+      <button id="cartToggle" class="cart-btn">КОРЗИН (<span id="cartCount">0</span>)</button>
+    </div>
+  </header>
+
+  <main>
+    <section>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <h2 style="margin:0">Зарагдаж буй номнууд</h2>
+        <div style="color:var(--muted);font-size:14px">Интерактив дэлгүүр</div>
+      </div>
+
+      <div id="booksGrid" class="grid"></div>
+
+      <div class="footer">© 2025 Цахим номын дэлгүүр — Туршилтын сайт</div>
+    </section>
+  </main>
+
+  <!-- Cart modal (hidden until needed) -->
+  <div id="cartModal" class="cart-modal" style="display:none" role="dialog" aria-label="КОРЗИН">
+    <div class="cart-head">
+      <strong>КОРЗИН</strong>
+      <div>
+        <button id="clearCart" style="background:#fff;border:0;color:var(--muted);cursor:pointer">Цэвэрлэх</button>
+        <button id="closeCart" style="margin-left:8px;background:#fff;border:0;color:var(--muted);cursor:pointer">Хаах</button>
+      </div>
+    </div>
+    <div id="cartList" class="cart-list"></div>
+    <div class="checkout">
+      <div>
+        <div style="color:var(--muted);font-size:13px">Нийт:</div>
+        <div id="cartTotal" style="font-weight:700;font-size:18px">₮0</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <button id="checkoutBtn" class="pay">Төлөх</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin panel -->
+  <div id="adminPanel" class="admin-panel" role="dialog" aria-label="Admin panel">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <strong>Админ - Ном нэмэх</strong>
+      <div>
+        <button id="closeAdmin" class="btn-muted">Хаах</button>
+      </div>
+    </div>
+    <input id="admTitle" placeholder="Номын нэр" />
+    <input id="admAuthor" placeholder="Зохиолч" />
+    <div class="admin-row">
+      <input id="admPrice" placeholder="Үнэ (тоо)" />
+      <input id="admColor" type="color" value="#ffdab9" />
+    </div>
+    <div style="display:flex;gap:8px">
+      <button id="addBookBtn" class="btn-muted" style="flex:1;background:var(--accent);color:#fff;border:0">Ном нэмэх</button>
+      <button id="saveBooksBtn" class="btn-muted" style="flex:1">Файалдах</button>
+    </div>
+    <div style="font-size:12px;color:var(--muted)">Энд нэмсэн номнууд localStorage-д хадгалагдана.</div>
+  </div>
+
+  <!-- Auth modal -->
+  <div id="authModal" class="modal" role="dialog" aria-label="Auth">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <strong id="authTitle">Нэвтрэх</strong>
+      <div>
+        <button id="closeAuth" class="btn-muted">Хаах</button>
+      </div>
+    </div>
+
+    <div id="authForms">
+      <!-- Login form -->
+      <div id="loginForm">
+        <input id="loginEmail" placeholder="Имэйл" />
+        <input id="loginPassword" placeholder="Нууц үг" type="password" />
+        <div style="display:flex;gap:8px">
+          <button id="doLogin" class="btn-muted" style="flex:1;background:var(--accent);color:#fff;border:0">Нэвтрэх</button>
+          <button id="showRegister" class="btn-muted" style="flex:1">Бүртгүүлэх</button>
+        </div>
+      </div>
+      <!-- Register form -->
+      <div id="registerForm" style="display:none">
+        <input id="regName" placeholder="Таны нэр" />
+        <input id="regEmail" placeholder="Имэйл" />
+        <input id="regPassword" placeholder="Нууц үг (6+)" type="password" />
+        <div style="display:flex;gap:8px">
+          <button id="doRegister" class="btn-muted" style="flex:1;background:var(--accent);color:#fff;border:0">Бүртгүүлэх</button>
+          <button id="showLogin" class="btn-muted" style="flex:1">Нэвтрэх</button>
+        </div>
+      </div>
+    </div>
+    <div style="font-size:12px;color:var(--muted)">Нууц үгийг браузерийн localStorage-д хамгаалсан хэлбэрээр хадгална (тестэд зориулагдсан).</div>
+  </div>
+
+  <!-- Payment modal -->
+  <div id="paymentModal" class="modal" role="dialog" aria-label="Payment">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <strong>Төлбөр төлөх</strong>
+      <div>
+        <button id="closePayment" class="btn-muted">Хаах</button>
+      </div>
+    </div>
+    <div>
+      <div style="color:var(--muted);font-size:13px">Нийт: <span id="payTotal" style="font-weight:700">₮0</span></div>
+    </div>
+    <input id="cardNumber" placeholder="Картын дугаар (1234...)" />
+    <div class="row">
+      <input id="cardExp" placeholder="MM/YY" />
+      <input id="cardCvv" placeholder="CVV" />
+    </div>
+    <div style="display:flex;gap:8px">
+      <button id="payNow" class="pay" style="flex:1">Төлөх</button>
+      <button id="payCancel" class="btn-muted" style="flex:1">Цуцлах</button>
+    </div>
+    <div style="font-size:12px;color:var(--muted)">Төлбөр нь симуляц бөгөөд жинхэнэ төлбөрийн интеграц хийхгүй.</div>
+  </div>
+
+  <!-- Simple success toast -->
+  <div id="toast" style="position:fixed;left:50%;transform:translateX(-50%);bottom:30px;background:#111;color:#fff;padding:10px 16px;border-radius:999px;display:none"></div>
+
+  <script>
+    // Sample book data (will be replaced by saved books if present)
+    let books = [
+      { id: 'b1', title: 'Монгол ардын түүх', author: 'Зохиолч А', price: 12000, color:'#FFB6C1' },
+      { id: 'b2', title: 'Шинэ санаачлага', author: 'Зохиолч Б', price: 15000, color:'#B0E0E6' },
+      { id: 'b3', title: 'Програмчлалын үндэс', author: 'Зохиолч В', price: 22000, color:'#D8BFD8' },
+      { id: 'b4', title: 'Өдөр тутмын амжилт', author: 'Зохиолч Г', price: 8000, color:'#98FB98' },
+      { id: 'b5', title: 'Класик уран зохиол', author: 'Зохиолч Д', price: 10000, color:'#FFDAB9' }
+    ];
+
+    // Persistence keys
+    const CART_KEY = 'ebook_cart_v1';
+    const BOOKS_KEY = 'ebook_books_v1';
+    const USERS_KEY = 'ebook_users_v1';
+    const CURRENT_USER_KEY = 'ebook_current_user_v1';
+    const ORDERS_KEY = 'ebook_orders_v1';
+
+    // Try load saved books
+    try {
+      const saved = JSON.parse(localStorage.getItem(BOOKS_KEY) || 'null');
+      if (Array.isArray(saved) && saved.length) books = saved;
+    } catch(e){ /* ignore parse errors */ }
+
+    // Cart stored as {id:qty}
+    let cart = JSON.parse(localStorage.getItem(CART_KEY) || '{}');
+
+    const el = id => document.getElementById(id);
+    const booksGrid = el('booksGrid');
+    const cartCount = el('cartCount');
+    const cartModal = el('cartModal');
+    const cartList = el('cartList');
+    const cartTotal = el('cartTotal');
+    const toast = el('toast');
+
+    // Auth elements
+    const userArea = el('userArea');
+    const authModal = el('authModal'), paymentModal = el('paymentModal');
+    const authTitle = el('authTitle');
+    let pendingCheckout = false; // if user attempted checkout before login
+
+    function saveCart(){ localStorage.setItem(CART_KEY, JSON.stringify(cart)); updateCartCount(); }
+    function saveBooks(){ localStorage.setItem(BOOKS_KEY, JSON.stringify(books)); }
+    function updateCartCount(){
+      const count = Object.values(cart).reduce((s,v)=>s+v,0);
+      cartCount.textContent = count;
+    }
+
+    function money(n){ return '₮' + n.toLocaleString('mn-MN'); }
+
+    function makeCover(book){
+      const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='200' height='280'>
+        <rect rx='10' width='100%' height='100%' fill='${book.color}'/>
+        <text x='50%' y='55%' font-size='16' text-anchor='middle' fill='#222' font-family='sans-serif'>${escapeHtml(book.title)}</text>
+      </svg>`;
+      return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+    }
+
+    function escapeHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+    function renderBooks(filter=''){
+      booksGrid.innerHTML = '';
+      const q = filter.trim().toLowerCase();
+      const list = books.filter(b => !q || (b.title + ' ' + b.author).toLowerCase().includes(q));
+      list.forEach(b=>{
+        const div = document.createElement('div'); div.className='card';
+        div.innerHTML = `
+          <div class="cover"><img src="${makeCover(b)}" alt="${escapeHtml(b.title)}" style="width:100%;height:100%;object-fit:cover"/></div>
+          <div>
+            <div class="title">${escapeHtml(b.title)}</div>
+            <div class="author">${escapeHtml(b.author)}</div>
+          </div>
+          <div class="meta">
+            <div class="price">${money(b.price)}</div>
+            <button class="add" data-id="${b.id}">Сагс болгох</button>
+          </div>
+        `;
+        booksGrid.appendChild(div);
+      });
+      // attach handlers
+      document.querySelectorAll('.add').forEach(btn=>{
+        btn.addEventListener('click', ()=>{ addToCart(btn.dataset.id); });
+      });
+    }
+
+    function addToCart(id){
+      cart[id] = (cart[id] || 0) + 1;
+      saveCart();
+      showToast('Сагс руу нэмлээ');
+    }
+
+    function renderCart(){
+      cartList.innerHTML = '';
+      const ids = Object.keys(cart);
+      if(ids.length === 0){
+        cartList.innerHTML = '<div style="padding:16px;color:var(--muted)">КОРЗИН хоосон</div>';
+        cartTotal.textContent = money(0);
+        return;
+      }
+      let total = 0;
+      ids.forEach(id=>{
+        const book = books.find(b=>b.id===id);
+        const qty = cart[id];
+        if(!book) return;
+        total += book.price * qty;
+        const item = document.createElement('div'); item.className='cart-item';
+        item.innerHTML = `
+          <img src="${makeCover(book)}" alt="${escapeHtml(book.title)}"/>
+          <div style="flex:1">
+            <div style="font-weight:600">${escapeHtml(book.title)}</div>
+            <div style="font-size:13px;color:var(--muted)">${escapeHtml(book.author)}</div>
+            <div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center">
+              <div class="qty">
+                <button data-op="dec" data-id="${id}">−</button>
+                <div style="min-width:26px;text-align:center">${qty}</div>
+                <button data-op="inc" data-id="${id}">+</button>
+              </div>
+              <div style="font-weight:700">${money(book.price * qty)}</div>
+            </div>
+          </div>
+        `;
+        cartList.appendChild(item);
+      });
+      cartTotal.textContent = money(total);
+      // quantity buttons
+      cartList.querySelectorAll('button[data-op]').forEach(b=>{
+        b.addEventListener('click', ()=> {
+          const id = b.dataset.id, op = b.dataset.op;
+          if(op === 'inc') cart[id] = (cart[id]||0) + 1;
+          else { cart[id] = (cart[id]||0) - 1; if(cart[id] <= 0) delete cart[id]; }
+          saveCart(); renderCart();
+        });
+      });
+    }
+
+    function openCart(){ cartModal.style.display = 'flex'; renderCart(); }
+    function closeCart(){ cartModal.style.display = 'none'; }
+
+    function showToast(msg, ms=1800){
+      toast.textContent = msg; toast.style.display='block';
+      clearTimeout(toast._t); toast._t = setTimeout(()=>toast.style.display='none', ms);
+    }
+
+    // --- Auth (simple localStorage backed, password hashed using SHA-256) ---
+    async function sha256hex(str){
+      const buf = new TextEncoder().encode(str);
+      const hash = await crypto.subtle.digest('SHA-256', buf);
+      const hex = Array.from(new Uint8Array(hash)).map(b=>b.toString(16).padStart(2,'0')).join('');
+      return hex;
+    }
+
+    function loadUsers(){ try{ return JSON.parse(localStorage.getItem(USERS_KEY) || '[]'); }catch(e){ return []; } }
+    function saveUsers(u){ localStorage.setItem(USERS_KEY, JSON.stringify(u)); }
+    function getCurrentUser(){ try{ return JSON.parse(localStorage.getItem(CURRENT_USER_KEY) || 'null'); }catch(e){ return null; } }
+    function setCurrentUser(user){ localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(user)); renderUserState(); }
+
+    function renderUserState(){
+      const u = getCurrentUser();
+      if(u){
+        userArea.innerHTML = `<div class="user-badge"><div class="user-name">${escapeHtml(u.name)}</div><button id="logoutBtn" class="btn-muted" style="margin-left:6px">Гарах</button></div>`;
+        el('logoutBtn').addEventListener('click', ()=> { localStorage.removeItem(CURRENT_USER_KEY); renderUserState(); showToast('Гарц авлаа'); });
+      } else {
+        userArea.innerHTML = `<div style="display:flex;gap:8px"><button id="btnLogin" class="btn-muted">Нэвтрэх</button><button id="btnRegister" class="btn-muted">Бүртгүүлэх</button></div>`;
+        el('btnLogin').addEventListener('click', ()=> openAuth('login'));
+        el('btnRegister').addEventListener('click', ()=> openAuth('register'));
+      }
+    }
+
+    function openAuth(mode='login'){
+      authModal.style.display = 'flex';
+      if(mode === 'login'){
+        authTitle.textContent = 'Нэвтрэх';
+        el('loginForm').style.display='block';
+        el('registerForm').style.display='none';
+      } else {
+        authTitle.textContent = 'Бүртгүүлэх';
+        el('loginForm').style.display='none';
+        el('registerForm').style.display='block';
+      }
+    }
+
+    el('closeAuth').addEventListener('click', ()=> { authModal.style.display='none'; pendingCheckout=false; });
+
+    el('showRegister').addEventListener('click', ()=> openAuth('register'));
+    el('showLogin').addEventListener('click', ()=> openAuth('login'));
+
+    el('doRegister').addEventListener('click', async ()=>{
+      const name = el('regName').value.trim();
+      const email = el('regEmail').value.trim().toLowerCase();
+      const pwd = el('regPassword').value;
+      if(!name || !email || pwd.length < 6){ showToast('Мэдээлэл буруу эсвэл дутуу'); return; }
+      const users = loadUsers();
+      if(users.find(u=>u.email===email)){ showToast('Ийм имэйл бүртгэлтэй байна'); return; }
+      const hash = await sha256hex(pwd);
+      const user = { id: 'u'+Date.now().toString(36), name, email, passHash: hash };
+      users.push(user); saveUsers(users);
+      setCurrentUser({ id: user.id, name: user.name, email: user.email });
+      authModal.style.display='none';
+      el('regName').value = el('regEmail').value = el('regPassword').value = '';
+      showToast('Бүртгэл амжилттай');
+      if(pendingCheckout){ pendingCheckout=false; checkout(); }
+    });
+
+    el('doLogin').addEventListener('click', async ()=>{
+      const email = el('loginEmail').value.trim().toLowerCase();
+      const pwd = el('loginPassword').value;
+      if(!email || !pwd){ showToast('Имэйл эсвэл нууц үг хоосон'); return; }
+      const users = loadUsers();
+      const user = users.find(u=>u.email===email);
+      if(!user){ showToast('Бүртгэл олдсонгүй'); return; }
+      const hash = await sha256hex(pwd);
+      if(hash !== user.passHash){ showToast('Нууц үг буруу'); return; }
+      setCurrentUser({ id: user.id, name: user.name, email: user.email });
+      authModal.style.display='none';
+      el('loginEmail').value = el('loginPassword').value = '';
+      showToast('Амжилттай нэвтэрлээ');
+      if(pendingCheckout){ pendingCheckout=false; checkout(); }
+    });
+
+    // --- Payment (simulated) ---
+    function openPayment(total){
+      el('payTotal').textContent = money(total);
+      paymentModal.style.display = 'flex';
+      el('cardNumber').value = el('cardExp').value = el('cardCvv').value = '';
+    }
+    function closePayment(){ paymentModal.style.display = 'none'; }
+
+    function simpleCardValidate(num, exp, cvv){
+      const n = num.replace(/\s+/g,'');
+      if(!/^\d{12,19}$/.test(n)) return false;
+      if(!/^\d{2}\/\d{2}$/.test(exp)) return false;
+      if(!/^\d{3,4}$/.test(cvv)) return false;
+      return true;
+    }
+
+    async function processPayment(total){
+      // simulate remote processing
+      showToast('Төлбөр боловсруулах...'); await new Promise(r=>setTimeout(r,1200));
+      // store order
+      const user = getCurrentUser();
+      const orders = JSON.parse(localStorage.getItem(ORDERS_KEY) || '[]');
+      orders.push({ id:'o'+Date.now().toString(36), user: user?{id:user.id,name:user.name,email:user.email}:null, total, items: Object.entries(cart).map(([id,qty])=>({id,qty})), created: Date.now() });
+      localStorage.setItem(ORDERS_KEY, JSON.stringify(orders));
+      // clear cart
+      cart = {}; saveCart(); renderCart(); closeCart(); closePayment();
+      showToast('Төлбөр амжилттай! Таны имэйл рүү мэдээлэл явна.');
+    }
+
+    el('payNow').addEventListener('click', async ()=>{
+      const num = el('cardNumber').value.trim();
+      const exp = el('cardExp').value.trim();
+      const cvv = el('cardCvv').value.trim();
+      if(!simpleCardValidate(num,exp,cvv)){ showToast('Картны мэдээлэл буруу'); return; }
+      // compute total
+      const total = Object.keys(cart).reduce((s,id)=>{ const b = books.find(bb=>bb.id===id); return s + (b?b.price*cart[id]:0); }, 0);
+      await processPayment(total);
+    });
+    el('payCancel').addEventListener('click', ()=> closePayment());
+    el('closePayment').addEventListener('click', ()=> closePayment());
+
+    // checkout simulation (requires login)
+    async function checkout(){
+      if(Object.keys(cart).length === 0){ showToast('КОРЗИН хоосон'); return; }
+      const user = getCurrentUser();
+      if(!user){
+        // ask to login/register first
+        pendingCheckout = true;
+        openAuth('login');
+        showToast('Төлөхийн өмнө нэвтэрнэ үү');
+        return;
+      }
+      // show payment modal with total
+      const total = Object.keys(cart).reduce((s,id)=>{ const b = books.find(bb=>bb.id===id); return s + (b?b.price*cart[id]:0); }, 0);
+      openPayment(total);
+    }
+
+    // --- Admin logic ---
+    const adminBtn = el('adminBtn');
+    const adminPanel = el('adminPanel');
+    const closeAdmin = el('closeAdmin');
+    const addBookBtn = el('addBookBtn');
+    const saveBooksBtn = el('saveBooksBtn');
+
+    adminBtn.addEventListener('click', ()=>{
+      // simple password gate (change as needed)
+      const pw = prompt('Админ нууц үг:');
+      if(pw !== 'admin123'){ showToast('Нууц үг буруу'); return; }
+      adminPanel.style.display = 'flex';
+    });
+    closeAdmin.addEventListener('click', ()=> adminPanel.style.display = 'none');
+
+    addBookBtn.addEventListener('click', ()=> {
+      const title = el('admTitle').value.trim();
+      const author = el('admAuthor').value.trim();
+      const price = Number(el('admPrice').value);
+      const color = el('admColor').value || '#FFDAB9';
+      if(!title || !author || !price){ showToast('Мэдээлэл бүрэн биш'); return; }
+      const id = 'b' + Date.now().toString(36);
+      const book = { id, title, author, price, color };
+      books.unshift(book); // newest first
+      saveBooks();
+      renderBooks(el('search').value);
+      showToast('Ном амжилттай нэмэгдлээ');
+      // clear inputs
+      el('admTitle').value = ''; el('admAuthor').value = ''; el('admPrice').value = '';
+    });
+
+    // explicit save (writes current books array to localStorage)
+    saveBooksBtn.addEventListener('click', ()=>{
+      saveBooks();
+      showToast('Номнууд хадгалагдлаа');
+    });
+
+    // events
+    el('cartToggle').addEventListener('click', ()=> openCart());
+    el('closeCart').addEventListener('click', ()=> closeCart());
+    el('clearCart').addEventListener('click', ()=> { if(confirm('КОРЗИН-ыг цэвэрлэх үү?')){ cart={}; saveCart(); renderCart(); } });
+    el('checkoutBtn').addEventListener('click', ()=> checkout());
+    el('search').addEventListener('input', e=> renderBooks(e.target.value));
+    // Bank-app quick pay buttons (attempt to open bank mobile apps with deep links)
+    const BANKS = [
+      { id:'khaan', name:'Khaan Bank', tpl:'khanbank://pay?amount={amount}&ref={ref}' },
+      { id:'golomt', name:'Golomt Bank', tpl:'golomt://pay?amount={amount}&ref={ref}' },
+      { id:'monpay', name:'MonPay', tpl:'monpay://pay?amount={amount}&ref={ref}' },
+      { id:'khas', name:'Khas Bank', tpl:'khasbank://pay?amount={amount}&ref={ref}' },
+      { id:'tdb', name:'ТХБ (Тод)', tpl:'tdb://payment?amount={amount}&ref={ref}' }, // Худалдаа, хөгжил / TDB variant
+      { id:'bogd', name:'Bogd Bank', tpl:'bogdbank://pay?amount={amount}&ref={ref}' }
+    ];
+
+    function ensureBankContainer(){
+      let cont = document.getElementById('bankButtons');
+      if(cont) return cont;
+      // insert under payTotal in payment modal
+      const payTotalEl = el('payTotal');
+      cont = document.createElement('div');
+      cont.id = 'bankButtons';
+      cont.style.display = 'flex';
+      cont.style.flexWrap = 'wrap';
+      cont.style.gap = '8px';
+      cont.style.marginTop = '10px';
+      payTotalEl.parentNode.parentNode.insertBefore(cont, payTotalEl.parentNode.nextSibling);
+      return cont;
+    }
+
+    function buildBankUri(tpl, amount, ref){
+      return tpl.replace('{amount}', encodeURIComponent(amount)).replace('{ref}', encodeURIComponent(ref));
+    }
+
+    // Try to open app and fallback if not available
+    function openBankApp(bank){
+      const total = Object.keys(cart).reduce((s,id)=>{ const b = books.find(bb=>bb.id===id); return s + (b?b.price*cart[id]:0); }, 0);
+      if(total <= 0){ showToast('КОРЗИН хоосон'); return; }
+      const ref = 'ord'+Date.now().toString(36);
+      const uri = buildBankUri(bank.tpl, total, ref);
+
+      // Attempt to open deep link
+      showToast(bank.name + ' апп нээх оролдлого...');
+
+      // For most mobile browsers, setting location will attempt to open app
+      const now = Date.now();
+      // create invisible iframe fallback (older approach)
+      let opened = false;
+      try {
+        const a = document.createElement('a');
+        a.href = uri;
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        opened = true;
+      } catch(e){ /* ignore */ }
+
+      // As a second attempt use window.location
+      if(!opened) try { window.location = uri; } catch(e){ /* ignore */ }
+
+      // Simulate callback: assume user completed payment in bank app
+      // Wait a couple seconds then record order and clear cart
+      setTimeout(async () => {
+        // record simulated order
+        const orders = JSON.parse(localStorage.getItem(ORDERS_KEY) || '[]');
+        orders.push({ id: 'o'+Date.now().toString(36), method: bank.id, total, items: Object.entries(cart).map(([id,qty])=>({id,qty})), created: Date.now(), ref });
+        localStorage.setItem(ORDERS_KEY, JSON.stringify(orders));
+        cart = {}; saveCart(); renderCart(); closeCart(); closePayment();
+        showToast('Төлбөр амжилттай (' + bank.name + ')');
+      }, 2000);
+    }
+
+    // render bank buttons when payment modal opens
+    (function initBankButtons(){
+      const cont = ensureBankContainer();
+      BANKS.forEach(b => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = b.name;
+        btn.style.padding = '8px 10px';
+        btn.style.borderRadius = '8px';
+        btn.style.border = '1px solid #eee';
+        btn.style.background = '#fff';
+        btn.style.cursor = 'pointer';
+        btn.addEventListener('click', ()=> openBankApp(b));
+        cont.appendChild(btn);
+      });
+    })();
+
+    // enhance payment modal open to refresh displayed amount (keeps bank buttons context up-to-date)
+    const _openPayment = openPayment;
+    openPayment = function(total){
+      _openPayment(total);
+      const cont = ensureBankContainer();
+      // small visual hint: highlight primary bank (Khaan) by default
+      Array.from(cont.children).forEach(btn => btn.style.boxShadow = '');
+      if(cont.firstChild) cont.firstChild.style.boxShadow = '0 6px 18px rgba(2,6,23,0.08)';
+    };
+    // init auth buttons in header
+    renderUserState();
+
+    // init
+    renderBooks();
+    updateCartCount();
+  </script>
+</body>
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Төлбөрийн мэдээлэл</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 30px;
+      background-color: #f4f4f9;
+    }
+    #accountInfo {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 8px;
+      padding: 10px;
+      background: #fff;
+      border-radius: 8px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+    .btn-muted {
+      background-color: #0078ff;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .btn-muted:hover {
+      background-color: #005bcc;
+    }
+  </style>
+</head>
+<body>
+
+  <h2>Төлбөрийн дансны мэдээлэл</h2>
+  <div id="accountInfo">
+    <div style="font-size:13px;color:#333">
+      Данс: <strong id="accountNumber">MN340038008088780602</strong>
+    </div>
+    <button id="copyAccount" class="btn-muted" style="padding:6px 8px">Данс хуулах</button>
+  </div>
+
+  <script>
+    // Хуулах товчны үйлдэл
+    document.getElementById("copyAccount").addEventListener("click", function() {
+      const account = document.getElementById("accountNumber").textContent;
+      navigator.clipboard.writeText(account);
+      alert("Данс хуулагдлаа: " + account);
+    });
+  </script>
+
+</body>
+</html>
+<!doctype html>
+<html lang="mn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Цахим номын дэлгүүр</title>
+  <style>
+    :root{--accent:#06c;--muted:#666;--card:#fff}
+    *{box-sizing:border-box;font-family:Inter,Segoe UI,Arial,sans-serif}
+    body{margin:0;background:#f5f7fb;color:#111}
+    header{display:flex;align-items:center;justify-content:space-between;padding:18px 24px;background:linear-gradient(90deg,#fff 0,#f8fbff);box-shadow:0 1px 0 rgba(0,0,0,0.04)}
+    .brand{display:flex;gap:12px;align-items:center}
+    .logo{width:44px;height:44px;border-radius:8px;background:linear-gradient(135deg,var(--accent),#8be)}
+    h1{margin:0;font-size:18px}
+    .controls{display:flex;gap:12px;align-items:center}
+    input.search{padding:8px 12px;border-radius:8px;border:1px solid #ddd;min-width:220px}
+    button.cart-btn{background:var(--accent);color:#fff;border:0;padding:8px 12px;border-radius:8px;cursor:pointer;display:flex;align-items:center;gap:8px}
+    main{padding:24px;max-width:1100px;margin:0 auto}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+    .card{background:var(--card);padding:12px;border-radius:10px;box-shadow:0 4px 12px rgba(15,23,42,0.06);display:flex;flex-direction:column;gap:10px}
+    .cover{height:200px;border-radius:8px;background:#eee;display:flex;align-items:center;justify-content:center;overflow:hidden}
+    .title{font-weight:600}
+    .author{color:var(--muted);font-size:13px}
+    .meta{display:flex;justify-content:space-between;align-items:center;gap:8px}
+    .price{font-weight:700;color:var(--accent)}
+    .add{background:#0a84ff;color:#fff;border:0;padding:8px 10px;border-radius:8px;cursor:pointer}
+    .footer{margin-top:28px;text-align:center;color:var(--muted);font-size:14px}
+    /* cart modal */
+    .cart-modal{position:fixed;right:20px;bottom:20px;width:360px;max-height:80vh;background:#fff;border-radius:12px;box-shadow:0 18px 50px rgba(2,6,23,0.2);overflow:hidden;display:flex;flex-direction:column;z-index:30}
+    .cart-head{display:flex;justify-content:space-between;align-items:center;padding:14px;border-bottom:1px solid #f0f2f5}
+    .cart-list{padding:12px;overflow:auto}
+    .cart-item{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px dashed #f0f2f5}
+    .cart-item img{width:48px;height:64px;object-fit:cover;border-radius:6px;background:#fafafa}
+    .qty{display:flex;gap:6px;align-items:center}
+    .qty button{padding:4px 8px;border-radius:6px;border:1px solid #ddd;background:#fff;cursor:pointer}
+    .checkout{padding:12px;border-top:1px solid #f0f2f5;display:flex;justify-content:space-between;align-items:center;gap:12px}
+    .pay{background:var(--accent);color:#fff;border:0;padding:10px 12px;border-radius:8px;cursor:pointer}
+    /* admin panel */
+    .admin-panel{position:fixed;right:20px;top:20px;width:360px;background:#fff;border-radius:12px;box-shadow:0 18px 50px rgba(2,6,23,0.14);padding:12px;display:none;flex-direction:column;gap:8px;z-index:40}
+    .admin-panel input{width:100%;padding:8px;border:1px solid #eee;border-radius:8px}
+    .admin-row{display:flex;gap:8px}
+    .admin-row > *{flex:1}
+    .btn-muted{background:#fff;border:1px solid #eee;padding:8px;border-radius:8px;cursor:pointer}
+    /* auth & payment modals */
+    .modal{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:360px;background:#fff;border-radius:12px;box-shadow:0 18px 50px rgba(2,6,23,0.2);padding:12px;z-index:50;display:none;flex-direction:column;gap:10px}
+    .modal input{width:100%;padding:8px;border:1px solid #eee;border-radius:8px}
+    .modal .row{display:flex;gap:8px}
+    .modal .row > *{flex:1}
+    .user-badge{display:flex;gap:8px;align-items:center;background:#fff;border:1px solid #eee;padding:6px 10px;border-radius:999px}
+    .user-name{font-weight:600}
+    /* small */
+    @media (max-width:600px){.cart-modal{right:12px;left:12px;width:auto}.admin-panel{right:12px;left:12px;width:auto}.modal{left:50%;transform:translate(-50%,-50%);width:92%}}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo" aria-hidden></div>
+      <div>
+        <h1>Цахим номын дэлгүүр</h1>
+        <div style="font-size:13px;color:var(--muted)">Монгол ном, электрон хувилбар</div>
+      </div>
+    </div>
+    <div class="controls">
+      <input id="search" class="search" placeholder="Ном хайх..." />
+      <button id="adminBtn" class="btn-muted">Admin</button>
+      <!-- User area will show login/register or user badge -->
+      <div id="userArea"></div>
+      <button id="cartToggle" class="cart-btn">КОРЗИН (<span id="cartCount">0</span>)</button>
+    </div>
+  </header>
+
+  <main>
+    <section>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <h2 style="margin:0">Зарагдаж буй номнууд</h2>
+        <div style="color:var(--muted);font-size:14px">Интерактив дэлгүүр</div>
+      </div>
+
+      <div id="booksGrid" class="grid"></div>
+
+      <div class="footer">© 2025 Цахим номын дэлгүүр — Туршилтын сайт</div>
+    </section>
+  </main>
+
+  <!-- Cart modal (hidden until needed) -->
+  <div id="cartModal" class="cart-modal" style="display:none" role="dialog" aria-label="КОРЗИН">
+    <div class="cart-head">
+      <strong>КОРЗИН</strong>
+      <div>
+        <button id="clearCart" style="background:#fff;border:0;color:var(--muted);cursor:pointer">Цэвэрлэх</button>
+        <button id="closeCart" style="margin-left:8px;background:#fff;border:0;color:var(--muted);cursor:pointer">Хаах</button>
+      </div>
+    </div>
+    <div id="cartList" class="cart-list"></div>
+    <div class="checkout">
+      <div>
+        <div style="color:var(--muted);font-size:13px">Нийт:</div>
+        <div id="cartTotal" style="font-weight:700;font-size:18px">₮0</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <button id="checkoutBtn" class="pay">Төлөх</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin panel -->
+  <div id="adminPanel" class="admin-panel" role="dialog" aria-label="Admin panel">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <strong>Админ - Ном нэмэх</strong>
+      <div>
+        <button id="closeAdmin" class="btn-muted">Хаах</button>
+      </div>
+    </div>
+    <input id="admTitle" placeholder="Номын нэр" />
+    <input id="admAuthor" placeholder="Зохиолч" />
+    <div class="admin-row">
+      <input id="admPrice" placeholder="Үнэ (тоо)" />
+      <input id="admColor" type="color" value="#ffdab9" />
+    </div>
+    <div style="display:flex;gap:8px">
+      <button id="addBookBtn" class="btn-muted" style="flex:1;background:var(--accent);color:#fff;border:0">Ном нэмэх</button>
+      <button id="saveBooksBtn" class="btn-muted" style="flex:1">Файалдах</button>
+    </div>
+    <div style="font-size:12px;color:var(--muted)">Энд нэмсэн номнууд localStorage-д хадгалагдана.</div>
+  </div>
+
+  <!-- Auth modal -->
+  <div id="authModal" class="modal" role="dialog" aria-label="Auth">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <strong id="authTitle">Нэвтрэх</strong>
+      <div>
+        <button id="closeAuth" class="btn-muted">Хаах</button>
+      </div>
+    </div>
+
+    <div id="authForms">
+      <!-- Login form -->
+      <div id="loginForm">
+        <input id="loginEmail" placeholder="Имэйл" />
+        <input id="loginPassword" placeholder="Нууц үг" type="password" />
+        <div style="display:flex;gap:8px">
+          <button id="doLogin" class="btn-muted" style="flex:1;background:var(--accent);color:#fff;border:0">Нэвтрэх</button>
+          <button id="showRegister" class="btn-muted" style="flex:1">Бүртгүүлэх</button>
+        </div>
+      </div>
+      <!-- Register form -->
+      <div id="registerForm" style="display:none">
+        <input id="regName" placeholder="Таны нэр" />
+        <input id="regEmail" placeholder="Имэйл" />
+        <input id="regPassword" placeholder="Нууц үг (6+)" type="password" />
+        <div style="display:flex;gap:8px">
+          <button id="doRegister" class="btn-muted" style="flex:1;background:var(--accent);color:#fff;border:0">Бүртгүүлэх</button>
+          <button id="showLogin" class="btn-muted" style="flex:1">Нэвтрэх</button>
+        </div>
+      </div>
+    </div>
+    <div style="font-size:12px;color:var(--muted)">Нууц үгийг браузерийн localStorage-д хамгаалсан хэлбэрээр хадгална (тестэд зориулагдсан).</div>
+  </div>
+
+  <!-- Payment modal -->
+  <div id="paymentModal" class="modal" role="dialog" aria-label="Payment">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <strong>Төлбөр төлөх</strong>
+      <div>
+        <button id="closePayment" class="btn-muted">Хаах</button>
+      </div>
+    </div>
+    <div>
+      <div style="color:var(--muted);font-size:13px">Нийт: <span id="payTotal" style="font-weight:700">₮0</span></div>
+    </div>
+    <input id="cardNumber" placeholder="Картын дугаар (1234...)" />
+    <div class="row">
+      <input id="cardExp" placeholder="MM/YY" />
+      <input id="cardCvv" placeholder="CVV" />
+    </div>
+    <div style="display:flex;gap:8px">
+      <button id="payNow" class="pay" style="flex:1">Төлөх</button>
+      <button id="payCancel" class="btn-muted" style="flex:1">Цуцлах</button>
+    </div>
+    <div style="font-size:12px;color:var(--muted)">Төлбөр нь симуляц бөгөөд жинхэнэ төлбөрийн интеграц хийхгүй.</div>
+  </div>
+
+  <!-- Simple success toast -->
+  <div id="toast" style="position:fixed;left:50%;transform:translateX(-50%);bottom:30px;background:#111;color:#fff;padding:10px 16px;border-radius:999px;display:none"></div>
+
+  <script>
+    // Sample book data (will be replaced by saved books if present)
+    let books = [
+      { id: 'b1', title: 'Монгол ардын түүх', author: 'Зохиолч А', price: 12000, color:'#FFB6C1' },
+      { id: 'b2', title: 'Шинэ санаачлага', author: 'Зохиолч Б', price: 15000, color:'#B0E0E6' },
+      { id: 'b3', title: 'Програмчлалын үндэс', author: 'Зохиолч В', price: 22000, color:'#D8BFD8' },
+      { id: 'b4', title: 'Өдөр тутмын амжилт', author: 'Зохиолч Г', price: 8000, color:'#98FB98' },
+      { id: 'b5', title: 'Класик уран зохиол', author: 'Зохиолч Д', price: 10000, color:'#FFDAB9' }
+    ];
+
+    // Persistence keys
+    const CART_KEY = 'ebook_cart_v1';
+    const BOOKS_KEY = 'ebook_books_v1';
+    const USERS_KEY = 'ebook_users_v1';
+    const CURRENT_USER_KEY = 'ebook_current_user_v1';
+    const ORDERS_KEY = 'ebook_orders_v1';
+
+    // Try load saved books
+    try {
+      const saved = JSON.parse(localStorage.getItem(BOOKS_KEY) || 'null');
+      if (Array.isArray(saved) && saved.length) books = saved;
+    } catch(e){ /* ignore parse errors */ }
+
+    // Cart stored as {id:qty}
+    let cart = JSON.parse(localStorage.getItem(CART_KEY) || '{}');
+
+    const el = id => document.getElementById(id);
+    const booksGrid = el('booksGrid');
+    const cartCount = el('cartCount');
+    const cartModal = el('cartModal');
+    const cartList = el('cartList');
+    const cartTotal = el('cartTotal');
+    const toast = el('toast');
+
+    // Auth elements
+    const userArea = el('userArea');
+    const authModal = el('authModal'), paymentModal = el('paymentModal');
+    const authTitle = el('authTitle');
+    let pendingCheckout = false; // if user attempted checkout before login
+
+    function saveCart(){ localStorage.setItem(CART_KEY, JSON.stringify(cart)); updateCartCount(); }
+    function saveBooks(){ localStorage.setItem(BOOKS_KEY, JSON.stringify(books)); }
+    function updateCartCount(){
+      const count = Object.values(cart).reduce((s,v)=>s+v,0);
+      cartCount.textContent = count;
+    }
+
+    function money(n){ return '₮' + n.toLocaleString('mn-MN'); }
+
+    function makeCover(book){
+      const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='200' height='280'>
+        <rect rx='10' width='100%' height='100%' fill='${book.color}'/>
+        <text x='50%' y='55%' font-size='16' text-anchor='middle' fill='#222' font-family='sans-serif'>${escapeHtml(book.title)}</text>
+      </svg>`;
+      return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+    }
+
+    function escapeHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+    function renderBooks(filter=''){
+      booksGrid.innerHTML = '';
+      const q = filter.trim().toLowerCase();
+      const list = books.filter(b => !q || (b.title + ' ' + b.author).toLowerCase().includes(q));
+      list.forEach(b=>{
+        const div = document.createElement('div'); div.className='card';
+        div.innerHTML = `
+          <div class="cover"><img src="${makeCover(b)}" alt="${escapeHtml(b.title)}" style="width:100%;height:100%;object-fit:cover"/></div>
+          <div>
+            <div class="title">${escapeHtml(b.title)}</div>
+            <div class="author">${escapeHtml(b.author)}</div>
+          </div>
+          <div class="meta">
+            <div class="price">${money(b.price)}</div>
+            <button class="add" data-id="${b.id}">Сагс болгох</button>
+          </div>
+        `;
+        booksGrid.appendChild(div);
+      });
+      // attach handlers
+      document.querySelectorAll('.add').forEach(btn=>{
+        btn.addEventListener('click', ()=>{ addToCart(btn.dataset.id); });
+      });
+    }
+
+    function addToCart(id){
+      cart[id] = (cart[id] || 0) + 1;
+      saveCart();
+      showToast('Сагс руу нэмлээ');
+    }
+
+    function renderCart(){
+      cartList.innerHTML = '';
+      const ids = Object.keys(cart);
+      if(ids.length === 0){
+        cartList.innerHTML = '<div style="padding:16px;color:var(--muted)">КОРЗИН хоосон</div>';
+        cartTotal.textContent = money(0);
+        return;
+      }
+      let total = 0;
+      ids.forEach(id=>{
+        const book = books.find(b=>b.id===id);
+        const qty = cart[id];
+        if(!book) return;
+        total += book.price * qty;
+        const item = document.createElement('div'); item.className='cart-item';
+        item.innerHTML = `
+          <img src="${makeCover(book)}" alt="${escapeHtml(book.title)}"/>
+          <div style="flex:1">
+            <div style="font-weight:600">${escapeHtml(book.title)}</div>
+            <div style="font-size:13px;color:var(--muted)">${escapeHtml(book.author)}</div>
+            <div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center">
+              <div class="qty">
+                <button data-op="dec" data-id="${id}">−</button>
+                <div style="min-width:26px;text-align:center">${qty}</div>
+                <button data-op="inc" data-id="${id}">+</button>
+              </div>
+              <div style="font-weight:700">${money(book.price * qty)}</div>
+            </div>
+          </div>
+        `;
+        cartList.appendChild(item);
+      });
+      cartTotal.textContent = money(total);
+      // quantity buttons
+      cartList.querySelectorAll('button[data-op]').forEach(b=>{
+        b.addEventListener('click', ()=> {
+          const id = b.dataset.id, op = b.dataset.op;
+          if(op === 'inc') cart[id] = (cart[id]||0) + 1;
+          else { cart[id] = (cart[id]||0) - 1; if(cart[id] <= 0) delete cart[id]; }
+          saveCart(); renderCart();
+        });
+      });
+    }
+
+    function openCart(){ cartModal.style.display = 'flex'; renderCart(); }
+    function closeCart(){ cartModal.style.display = 'none'; }
+
+    function showToast(msg, ms=1800){
+      toast.textContent = msg; toast.style.display='block';
+      clearTimeout(toast._t); toast._t = setTimeout(()=>toast.style.display='none', ms);
+    }
+
+    // --- Auth (simple localStorage backed, password hashed using SHA-256) ---
+    async function sha256hex(str){
+      const buf = new TextEncoder().encode(str);
+      const hash = await crypto.subtle.digest('SHA-256', buf);
+      const hex = Array.from(new Uint8Array(hash)).map(b=>b.toString(16).padStart(2,'0')).join('');
+      return hex;
+    }
+
+    function loadUsers(){ try{ return JSON.parse(localStorage.getItem(USERS_KEY) || '[]'); }catch(e){ return []; } }
+    function saveUsers(u){ localStorage.setItem(USERS_KEY, JSON.stringify(u)); }
+    function getCurrentUser(){ try{ return JSON.parse(localStorage.getItem(CURRENT_USER_KEY) || 'null'); }catch(e){ return null; } }
+    function setCurrentUser(user){ localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(user)); renderUserState(); }
+
+    function renderUserState(){
+      const u = getCurrentUser();
+      if(u){
+        userArea.innerHTML = `<div class="user-badge"><div class="user-name">${escapeHtml(u.name)}</div><button id="logoutBtn" class="btn-muted" style="margin-left:6px">Гарах</button></div>`;
+        el('logoutBtn').addEventListener('click', ()=> { localStorage.removeItem(CURRENT_USER_KEY); renderUserState(); showToast('Гарц авлаа'); });
+      } else {
+        userArea.innerHTML = `<div style="display:flex;gap:8px"><button id="btnLogin" class="btn-muted">Нэвтрэх</button><button id="btnRegister" class="btn-muted">Бүртгүүлэх</button></div>`;
+        el('btnLogin').addEventListener('click', ()=> openAuth('login'));
+        el('btnRegister').addEventListener('click', ()=> openAuth('register'));
+      }
+    }
+
+    function openAuth(mode='login'){
+      authModal.style.display = 'flex';
+      if(mode === 'login'){
+        authTitle.textContent = 'Нэвтрэх';
+        el('loginForm').style.display='block';
+        el('registerForm').style.display='none';
+      } else {
+        authTitle.textContent = 'Бүртгүүлэх';
+        el('loginForm').style.display='none';
+        el('registerForm').style.display='block';
+      }
+    }
+
+    el('closeAuth').addEventListener('click', ()=> { authModal.style.display='none'; pendingCheckout=false; });
+
+    el('showRegister').addEventListener('click', ()=> openAuth('register'));
+    el('showLogin').addEventListener('click', ()=> openAuth('login'));
+
+    el('doRegister').addEventListener('click', async ()=>{
+      const name = el('regName').value.trim();
+      const email = el('regEmail').value.trim().toLowerCase();
+      const pwd = el('regPassword').value;
+      if(!name || !email || pwd.length < 6){ showToast('Мэдээлэл буруу эсвэл дутуу'); return; }
+      const users = loadUsers();
+      if(users.find(u=>u.email===email)){ showToast('Ийм имэйл бүртгэлтэй байна'); return; }
+      const hash = await sha256hex(pwd);
+      const user = { id: 'u'+Date.now().toString(36), name, email, passHash: hash };
+      users.push(user); saveUsers(users);
+      setCurrentUser({ id: user.id, name: user.name, email: user.email });
+      authModal.style.display='none';
+      el('regName').value = el('regEmail').value = el('regPassword').value = '';
+      showToast('Бүртгэл амжилттай');
+      if(pendingCheckout){ pendingCheckout=false; checkout(); }
+    });
+
+    el('doLogin').addEventListener('click', async ()=>{
+      const email = el('loginEmail').value.trim().toLowerCase();
+      const pwd = el('loginPassword').value;
+      if(!email || !pwd){ showToast('Имэйл эсвэл нууц үг хоосон'); return; }
+      const users = loadUsers();
+      const user = users.find(u=>u.email===email);
+      if(!user){ showToast('Бүртгэл олдсонгүй'); return; }
+      const hash = await sha256hex(pwd);
+      if(hash !== user.passHash){ showToast('Нууц үг буруу'); return; }
+      setCurrentUser({ id: user.id, name: user.name, email: user.email });
+      authModal.style.display='none';
+      el('loginEmail').value = el('loginPassword').value = '';
+      showToast('Амжилттай нэвтэрлээ');
+      if(pendingCheckout){ pendingCheckout=false; checkout(); }
+    });
+
+    // --- Payment (simulated) ---
+    function openPayment(total){
+      el('payTotal').textContent = money(total);
+      paymentModal.style.display = 'flex';
+      el('cardNumber').value = el('cardExp').value = el('cardCvv').value = '';
+    }
+    function closePayment(){ paymentModal.style.display = 'none'; }
+
+    function simpleCardValidate(num, exp, cvv){
+      const n = num.replace(/\s+/g,'');
+      if(!/^\d{12,19}$/.test(n)) return false;
+      if(!/^\d{2}\/\d{2}$/.test(exp)) return false;
+      if(!/^\d{3,4}$/.test(cvv)) return false;
+      return true;
+    }
+
+    async function processPayment(total){
+      // simulate remote processing
+      showToast('Төлбөр боловсруулах...'); await new Promise(r=>setTimeout(r,1200));
+      // store order
+      const user = getCurrentUser();
+      const orders = JSON.parse(localStorage.getItem(ORDERS_KEY) || '[]');
+      orders.push({ id:'o'+Date.now().toString(36), user: user?{id:user.id,name:user.name,email:user.email}:null, total, items: Object.entries(cart).map(([id,qty])=>({id,qty})), created: Date.now() });
+      localStorage.setItem(ORDERS_KEY, JSON.stringify(orders));
+      // clear cart
+      cart = {}; saveCart(); renderCart(); closeCart(); closePayment();
+      showToast('Төлбөр амжилттай! Таны имэйл рүү мэдээлэл явна.');
+    }
+
+    el('payNow').addEventListener('click', async ()=>{
+      const num = el('cardNumber').value.trim();
+      const exp = el('cardExp').value.trim();
+      const cvv = el('cardCvv').value.trim();
+      if(!simpleCardValidate(num,exp,cvv)){ showToast('Картны мэдээлэл буруу'); return; }
+      // compute total
+      const total = Object.keys(cart).reduce((s,id)=>{ const b = books.find(bb=>bb.id===id); return s + (b?b.price*cart[id]:0); }, 0);
+      await processPayment(total);
+    });
+    el('payCancel').addEventListener('click', ()=> closePayment());
+    el('closePayment').addEventListener('click', ()=> closePayment());
+
+    // checkout simulation (requires login)
+    async function checkout(){
+      if(Object.keys(cart).length === 0){ showToast('КОРЗИН хоосон'); return; }
+      const user = getCurrentUser();
+      if(!user){
+        // ask to login/register first
+        pendingCheckout = true;
+        openAuth('login');
+        showToast('Төлөхийн өмнө нэвтэрнэ үү');
+        return;
+      }
+      // show payment modal with total
+      const total = Object.keys(cart).reduce((s,id)=>{ const b = books.find(bb=>bb.id===id); return s + (b?b.price*cart[id]:0); }, 0);
+      openPayment(total);
+    }
+
+    // --- Admin logic ---
+    const adminBtn = el('adminBtn');
+    const adminPanel = el('adminPanel');
+    const closeAdmin = el('closeAdmin');
+    const addBookBtn = el('addBookBtn');
+    const saveBooksBtn = el('saveBooksBtn');
+
+    adminBtn.addEventListener('click', ()=>{
+      // simple password gate (change as needed)
+      const pw = prompt('Админ нууц үг:');
+      if(pw !== 'admin123'){ showToast('Нууц үг буруу'); return; }
+      adminPanel.style.display = 'flex';
+    });
+    closeAdmin.addEventListener('click', ()=> adminPanel.style.display = 'none');
+
+    addBookBtn.addEventListener('click', ()=> {
+      const title = el('admTitle').value.trim();
+      const author = el('admAuthor').value.trim();
+      const price = Number(el('admPrice').value);
+      const color = el('admColor').value || '#FFDAB9';
+      if(!title || !author || !price){ showToast('Мэдээлэл бүрэн биш'); return; }
+      const id = 'b' + Date.now().toString(36);
+      const book = { id, title, author, price, color };
+      books.unshift(book); // newest first
+      saveBooks();
+      renderBooks(el('search').value);
+      showToast('Ном амжилттай нэмэгдлээ');
+      // clear inputs
+      el('admTitle').value = ''; el('admAuthor').value = ''; el('admPrice').value = '';
+    });
+
+    // explicit save (writes current books array to localStorage)
+    saveBooksBtn.addEventListener('click', ()=>{
+      saveBooks();
+      showToast('Номнууд хадгалагдлаа');
+    });
+
+    // events
+    el('cartToggle').addEventListener('click', ()=> openCart());
+    el('closeCart').addEventListener('click', ()=> closeCart());
+    el('clearCart').addEventListener('click', ()=> { if(confirm('КОРЗИН-ыг цэвэрлэх үү?')){ cart={}; saveCart(); renderCart(); } });
+    el('checkoutBtn').addEventListener('click', ()=> checkout());
+    el('search').addEventListener('input', e=> renderBooks(e.target.value));
+    // Bank-app quick pay buttons (attempt to open bank mobile apps with deep links)
+    const BANKS = [
+      { id:'khaan', name:'Khaan Bank', tpl:'khanbank://pay?amount={amount}&ref={ref}' },
+      { id:'golomt', name:'Golomt Bank', tpl:'golomt://pay?amount={amount}&ref={ref}' },
+      { id:'monpay', name:'MonPay', tpl:'monpay://pay?amount={amount}&ref={ref}' },
+      { id:'khas', name:'Khas Bank', tpl:'khasbank://pay?amount={amount}&ref={ref}' },
+      { id:'tdb', name:'ТХБ (Тод)', tpl:'tdb://payment?amount={amount}&ref={ref}' }, // Худалдаа, хөгжил / TDB variant
+      { id:'bogd', name:'Bogd Bank', tpl:'bogdbank://pay?amount={amount}&ref={ref}' }
+    ];
+
+    function ensureBankContainer(){
+      let cont = document.getElementById('bankButtons');
+      if(cont) return cont;
+      // insert under payTotal in payment modal
+      const payTotalEl = el('payTotal');
+      cont = document.createElement('div');
+      cont.id = 'bankButtons';
+      cont.style.display = 'flex';
+      cont.style.flexWrap = 'wrap';
+      cont.style.gap = '8px';
+      cont.style.marginTop = '10px';
+      payTotalEl.parentNode.parentNode.insertBefore(cont, payTotalEl.parentNode.nextSibling);
+      return cont;
+    }
+
+    function buildBankUri(tpl, amount, ref){
+      return tpl.replace('{amount}', encodeURIComponent(amount)).replace('{ref}', encodeURIComponent(ref));
+    }
+
+    // Try to open app and fallback if not available
+    function openBankApp(bank){
+      const total = Object.keys(cart).reduce((s,id)=>{ const b = books.find(bb=>bb.id===id); return s + (b?b.price*cart[id]:0); }, 0);
+      if(total <= 0){ showToast('КОРЗИН хоосон'); return; }
+      const ref = 'ord'+Date.now().toString(36);
+      const uri = buildBankUri(bank.tpl, total, ref);
+
+      // Attempt to open deep link
+      showToast(bank.name + ' апп нээх оролдлого...');
+
+      // For most mobile browsers, setting location will attempt to open app
+      const now = Date.now();
+      // create invisible iframe fallback (older approach)
+      let opened = false;
+      try {
+        const a = document.createElement('a');
+        a.href = uri;
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        opened = true;
+      } catch(e){ /* ignore */ }
+
+      // As a second attempt use window.location
+      if(!opened) try { window.location = uri; } catch(e){ /* ignore */ }
+
+      // Simulate callback: assume user completed payment in bank app
+      // Wait a couple seconds then record order and clear cart
+      setTimeout(async () => {
+        // record simulated order
+        const orders = JSON.parse(localStorage.getItem(ORDERS_KEY) || '[]');
+        orders.push({ id: 'o'+Date.now().toString(36), method: bank.id, total, items: Object.entries(cart).map(([id,qty])=>({id,qty})), created: Date.now(), ref });
+        localStorage.setItem(ORDERS_KEY, JSON.stringify(orders));
+        cart = {}; saveCart(); renderCart(); closeCart(); closePayment();
+        showToast('Төлбөр амжилттай (' + bank.name + ')');
+      }, 2000);
+    }
+
+    // render bank buttons when payment modal opens
+    (function initBankButtons(){
+      const cont = ensureBankContainer();
+      BANKS.forEach(b => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = b.name;
+        btn.style.padding = '8px 10px';
+        btn.style.borderRadius = '8px';
+        btn.style.border = '1px solid #eee';
+        btn.style.background = '#fff';
+        btn.style.cursor = 'pointer';
+        btn.addEventListener('click', ()=> openBankApp(b));
+        cont.appendChild(btn);
+      });
+    })();
+
+    // enhance payment modal open to refresh displayed amount (keeps bank buttons context up-to-date)
+    const _openPayment = openPayment;
+    openPayment = function(total){
+      _openPayment(total);
+      const cont = ensureBankContainer();
+      // small visual hint: highlight primary bank (Khaan) by default
+      Array.from(cont.children).forEach(btn => btn.style.boxShadow = '');
+      if(cont.firstChild) cont.firstChild.style.boxShadow = '0 6px 18px rgba(2,6,23,0.08)';
+    };
+    // init auth buttons in header
+    renderUserState();
+
+    // init
+    renderBooks();
+    updateCartCount();
+  </script>
+</body>
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Төлбөрийн мэдээлэл</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 30px;
+      background-color: #f4f4f9;
+    }
+    #accountInfo {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 8px;
+      padding: 10px;
+      background: #fff;
+      border-radius: 8px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+    .btn-muted {
+      background-color: #0078ff;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .btn-muted:hover {
+      background-color: #005bcc;
+    }
+  </style>
+</head>
+<body>
+
+  <h2>Төлбөрийн дансны мэдээлэл</h2>
+  <div id="accountInfo">
+    <div style="font-size:13px;color:#333">
+      Данс: <strong id="accountNumber">MN340038008088780602</strong>
+    </div>
+    <button id="copyAccount" class="btn-muted" style="padding:6px 8px">Данс хуулах</button>
+  </div>
+
+  <script>
+    // Хуулах товчны үйлдэл
+    document.getElementById("copyAccount").addEventListener("click", function() {
+      const account = document.getElementById("accountNumber").textContent;
+      navigator.clipboard.writeText(account);
+      alert("Данс хуулагдлаа: " + account);
+    });
+  </script>
+
+</body>
+</html>
+// Replace old openBankApp with this improved version
+function createBillWindow(bankName, uri, total, ref, items) {
+    const w = window.open('', '_blank');
+    if(!w) { showToast('Шинэ цонх нээгдсэнгүй — pop-up хаагдсан'); return null; }
+    const itemsHtml = items.map(i=>{
+        const b = books.find(bb=>bb.id===i.id);
+        return `<li>${escapeHtml(b ? b.title : i.id)} × ${i.qty} — ${money((b?b.price:0)*i.qty)}</li>`;c:\Users\Lenovo\Downloads\New folder\index.html
+    }).join('');
+    const account = 'MN340038008088780602'; // өөрчлөх бол энд солих
+    const html = `<!doctype html>
+    <html>
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width,initial-scale=1">
+        <title>Төлбөрийн баримт</title>
+        <style>
+            body{font-family:Inter,Segoe UI,Arial,sans-serif;padding:18px;color:#111;background:#f7f9ff}
+            .card{background:#fff;padding:16px;border-radius:10px;box-shadow:0 8px 30px rgba(2,6,23,0.06)}
+            h2{margin:0 0 8px 0}
+            .row{display:flex;justify-content:space-between;align-items:center;margin:8px 0}
+            .btn{display:inline-block;padding:8px 12px;border-radius:8px;text-decoration:none;color:#fff;background:#0b66ff}
+            .btn-ghost{background:#fff;color:#0b66ff;border:1px solid #e6eefc}
+            ul{padding-left:18px}
+            small{color:#666}
+        </style>
+    </head>
+    <body>
+        <div class="card">
+            <h2>Төлбөрийн баримт</h2>
+            <div class="row"><span>Банк</span><strong>${escapeHtml(bankName)}</strong></div>
+            <div class="row"><span>Нийт</span><strong>${money(total)}</strong></div>
+            <div class="row"><span>Дугаар (ref)</span><strong>${escapeHtml(ref)}</strong></div>
+            <div style="margin:8px 0"><small>Захиалгын зүйлс:</small>
+                <ul>${itemsHtml}</ul>
+            </div>
+            <div style="display:flex;gap:8px;margin-top:12px">
+                <a id="openApp" class="btn" href="${uri}">Банк апп руу орох</a>
+                <button id="copyAcc" class="btn-ghost">Данс хуулах</button>
+            </div>
+            <div style="margin-top:12px;color:#666;font-size:13px"><small>Хэрэв апп нээгдэхгүй бол "Банк апп руу орох" товчийг дарна уу.</small></div>
+        </div>
+
+        <script>
+            (function(){
+                document.getElementById('copyAcc').addEventListener('click', function(){
+                    if(navigator.clipboard) {
+                        navigator.clipboard.writeText('${account}').then(()=>alert('Данс хуулагдлаа: ${account}'));
+                    } else { prompt('Дансийг хуулаарай', '${account}'); }
+                });
+                // Поп-ап цонхонд хэрэглэгчийн үйлдлээр апп нээх товчийг автомат дарах оролдлого
+                // Хөтөчүүд ихэнх тохиолдолд автомат дарахыг хаана тул ажиллахгүй байж болно
+                setTimeout(function(){
+                    try { document.getElementById('openApp').click(); } catch(e) {}
+                }, 600);
+            })();
+        </script>
+    </body>
+    </html>`;
+    w.document.write(html);
+    w.document.close();
+    return w;
+}
+
+function openBankApp(bank){
+    const total = Object.keys(cart).reduce((s,id)=>{ const b = books.find(bb=>bb.id===id); return s + (b?b.price*cart[id]:0); }, 0);
+    if(total <= 0){ showToast('КОРЗИН хоосон'); return; }
+    const ref = 'ord'+Date.now().toString(36);
+    const uri = buildBankUri(bank.tpl, total, ref);
+
+    showToast(bank.name + ' апп нээх оролдлого...');
+
+    const items = Object.entries(cart).map(([id,qty])=>({id,qty}));
+
+    // Шууд шинэ цонх дээр "төлбөрийн баримт" нээх (bill)
+    const billWin = createBillWindow(bank.name, uri, total, ref, items);
+
+    // Одоогийн цонхон дээр ч deep link оролдоно (хоёр талын оролдлого)
+    try {
+        const a = document.createElement('a');
+        a.href = uri;
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+    } catch(e){ try { window.location = uri; } catch(e){} }
+
+    // Симуляц: банк апп-д төлбөр болсон гэж тооцож захиалгыг бичиж, сагсыг цэвэрлэх
+    setTimeout(async () => {
+        const orders = JSON.parse(localStorage.getItem(ORDERS_KEY) || '[]');
+        orders.push({ id: 'o'+Date.now().toString(36), method: bank.id, total, items: items, created: Date.now(), ref });
+        localStorage.setItem(ORDERS_KEY, JSON.stringify(orders));
+        cart = {}; saveCart(); renderCart(); closeCart(); closePayment();
+        showToast('Төлбөр амжилттай (' + bank.name + ')');
+    }, 2000);
+}
